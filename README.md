@@ -41,6 +41,16 @@ docker compose exec backend php artisan migrate --seed
 > ⚠️ **No ejecutes `php artisan test` dentro del contenedor tal cual.** El compose carga `backend/.env`, que pisa la configuración de pruebas, y las pruebas borran la base de desarrollo. Usa una base aparte (tarea pendiente en Jira):
 > `docker compose exec -e APP_ENV=testing -e DB_DATABASE=sigec_test backend php artisan test`
 
+## Imagen de producción
+
+El [`Dockerfile`](Dockerfile) de la raíz crea una sola imagen con Nginx, PHP-FPM, el código y el frontend compilado. Escucha en el puerto 8080, corre sin usuario root y responde su estado en `/up`. La misma imagen sirve para dev, test y prod: solo cambian las variables de entorno (`APP_KEY`, `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL=stderr` y `DB_*`).
+
+```bash
+docker build -t sigec .
+docker run -p 8080:8080 --env-file <archivo con las variables> sigec
+docker exec <contenedor> php artisan migrate --force   # las migraciones no corren solas al arrancar
+```
+
 ## Gestión del proyecto
 
 - Backlog y sprints: Jira (proyecto **SGC**)
