@@ -43,6 +43,16 @@ docker compose exec backend php artisan migrate --seed
 
 Las credenciales de MySQL solo se aplican al crear el volumen por primera vez. Si ya tenías la base creada, escribe en `.env` las contraseñas que usabas.
 
+## Imagen de producción
+
+El [`Dockerfile`](Dockerfile) de la raíz crea una sola imagen con Nginx, PHP-FPM, el código y el frontend compilado. Escucha en el puerto 8080, corre sin usuario root y responde su estado en `/up`. La misma imagen sirve para dev, test y prod: solo cambian las variables de entorno (`APP_KEY`, `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL=stderr` y `DB_*`).
+
+```bash
+docker build -t sigec .
+docker run -p 8080:8080 --env-file <archivo con las variables> sigec
+docker exec <contenedor> php artisan migrate --force   # las migraciones no corren solas al arrancar
+```
+
 ## Gestión del proyecto
 
 - Backlog y sprints: Jira (proyecto **SGC**)

@@ -1,0 +1,13 @@
+*
+!backend
+!docker
+!frontend
+**/.env
+**/.env.*
+**/node_modules
+**/vendor
+**/dist
+backend/bootstrap/cache/*.php
+backend/storage/logs/*.log
+backend/storage/framework/views/*.php
+backend/tests
