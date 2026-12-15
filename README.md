@@ -26,7 +26,8 @@ SIGEC evalúa el nivel de cumplimiento de **ciberseguridad** de una organizació
 Requisitos: Docker Desktop. Se ejecuta desde la raíz del repositorio.
 
 ```bash
-cp backend/.env.example backend/.env          # ajustar DB_* para MySQL (ver docker-compose.yml)
+cp .env.example .env                          # escribe aquí las contraseñas de MySQL
+cp backend/.env.example backend/.env
 docker compose build
 docker compose run --rm backend composer install
 docker compose run --rm backend php artisan key:generate
@@ -38,8 +39,9 @@ docker compose exec backend php artisan migrate --seed
 - App: http://localhost:8080. Los usuarios de prueba los crea `RoleUserSeeder`.
 - Adminer: http://localhost:8081
 
-> ⚠️ **No ejecutes `php artisan test` dentro del contenedor tal cual.** El compose carga `backend/.env`, que pisa la configuración de pruebas, y las pruebas borran la base de desarrollo. Usa una base aparte (tarea pendiente en Jira):
-> `docker compose exec -e APP_ENV=testing -e DB_DATABASE=sigec_test backend php artisan test`
+- Pruebas: ver la sección [Pruebas](backend/README.md#pruebas) del backend.
+
+Las credenciales de MySQL solo se aplican al crear el volumen por primera vez. Si ya tenías la base creada, escribe en `.env` las contraseñas que usabas.
 
 ## Gestión del proyecto
 
