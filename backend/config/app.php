@@ -55,6 +55,12 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Contraseña con la que el seeder crea los usuarios iniciales.
+    */
+
+    'clave_inicial' => env('SIGEC_CLAVE_INICIAL'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
