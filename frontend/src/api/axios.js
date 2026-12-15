@@ -1,8 +1,8 @@
 import axios from "axios";
 
-// Todo pasa por Nginx en el puerto 8080 (no directo al backend en 9000,
-// que ni siquiera esta expuesto al host).
-const BASE_URL = "http://localhost:8080";
+// Por defecto la API esta en el mismo dominio que el frontend (Nginx reparte las
+// rutas). VITE_API_URL solo hace falta al abrir directamente el servidor de Vite.
+const BASE_URL = import.meta.env.VITE_API_URL ?? "";
 
 const api = axios.create({
   baseURL: BASE_URL,

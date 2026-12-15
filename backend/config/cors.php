@@ -7,9 +7,9 @@ return [
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
     |
-    | Permite que el frontend React (localhost:5173) y el acceso via Nginx
-    | (localhost:8080) hagan peticiones al backend con cookies de sesion
-    | (necesario para el flujo de autenticacion SPA de Sanctum).
+    | Orígenes distintos al propio dominio que pueden llamar a la API con cookies
+    | de sesión. En desarrollo son el servidor de Vite (5173) y Nginx (8080). En la
+    | nube el frontend y la API comparten dominio, así que no hace falta agregarlo.
     |
     */
 
@@ -17,10 +17,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [
-        'http://localhost:5173',
-        'http://localhost:8080',
-    ],
+    'allowed_origins' => explode(',', env('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://localhost:8080')),
 
     'allowed_origins_patterns' => [],
 
