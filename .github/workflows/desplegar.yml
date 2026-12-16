@@ -1,0 +1,59 @@
+# Despliega una imagen en un ambiente. Lo llama cd.yml.
+# Terraform actualiza en un solo paso la infraestructura y la versión de la app.
+name: Desplegar
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        description: dev, test o prod
+        required: true
+        type: string
+      imagen:
+        description: Imagen completa, con registro y etiqueta
+        required: true
+        type: string
+
+jobs:
+  desplegar:
+    name: ${{ inputs.ambiente }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ steps.app.outputs.url }}
+    defaults:
+      run:
+        working-directory: infra/envs/${{ inputs.ambiente }}
+    env:
+      # Entrada a Azure sin contraseñas: GitHub presenta un token temporal (OIDC)
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Terraform init
+        run: terraform init -backend-config=backend.hcl
+
+      - name: Terraform plan
+        run: terraform plan -var-file=${{ inputs.ambiente }}.tfvars -var "app_image=${{ inputs.imagen }}" -out=plan.tfplan
+
+      - name: Terraform apply
+        run: terraform apply plan.tfplan
+
+      - name: Comprobar que la app responde
+        id: app
+        run: |
+          URL=$(terraform output -raw app_url)
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          curl --fail --silent --show-error --output /dev/null --max-time 60 \
+            --retry 20 --retry-delay 10 --retry-all-errors "$URL/up"
+          echo "**${{ inputs.ambiente }}**: $URL con \`${{ inputs.imagen }}\`" >> "$GITHUB_STEP_SUMMARY"

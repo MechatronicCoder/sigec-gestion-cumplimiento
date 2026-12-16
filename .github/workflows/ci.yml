@@ -1,14 +1,15 @@
 # Integración continua de SIGEC.
-# Corre en cada pull request y en cada push a develop y main:
+# Corre en cada pull request, y en cada push a develop y main como primer paso de cd.yml:
 #   - Backend: estilo con Pint y pruebas con PHPUnit contra MySQL (base sigec_test).
 #   - Frontend: lint con oxlint y build de producción con Vite.
+#   - Infraestructura: formato y validez del Terraform.
+#   - Imagen: que el Dockerfile de producción construya.
 name: CI
 
 on:
   pull_request:
     branches: [develop, main]
-  push:
-    branches: [develop, main]
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
@@ -103,3 +104,33 @@ jobs:
 
       - name: Build de producción
         run: npm run build
+
+  infraestructura:
+    name: Infraestructura (Terraform)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      - name: Formato
+        run: terraform fmt -check -recursive infra
+
+      - name: Validación
+        run: |
+          for carpeta in infra/bootstrap infra/compartido infra/envs/*; do
+            echo "== $carpeta"
+            terraform -chdir="$carpeta" init -backend=false -input=false > /dev/null
+            terraform -chdir="$carpeta" validate
+          done
+
+  imagen:
+    name: Imagen (build)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t sigec .

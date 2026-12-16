@@ -10,8 +10,8 @@ variable "location" {
   default     = "eastus2"
 }
 
-variable "github_repo" {
-  description = "Repositorio que despliega (dueño/nombre)"
+variable "github_subject" {
+  description = "Cómo se identifica el repositorio ante Azure (sub_claim_prefix de gh api repos/<repo>/actions/oidc/customization/sub)"
   type        = string
-  default     = "MechatronicCoder/sigec-gestion-cumplimiento"
+  default     = "repo:MechatronicCoder@179059922/sigec-gestion-cumplimiento@1462213709"
 }
