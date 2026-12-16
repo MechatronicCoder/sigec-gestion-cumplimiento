@@ -47,6 +47,31 @@ resource "azurerm_container_app" "this" {
   }
 
   template {
+    # Prepara la base antes de arrancar cada versión. Si falla, la versión no se activa.
+    init_container {
+      name    = "migraciones"
+      image   = var.image
+      command = ["php", "artisan", "migrate", "--seed", "--force"]
+      cpu     = var.cpu
+      memory  = var.memory
+
+      dynamic "env" {
+        for_each = var.env_vars
+        content {
+          name  = env.key
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
+        for_each = var.secret_env_vars
+        content {
+          name        = env.key
+          secret_name = env.value
+        }
+      }
+    }
+
     min_replicas = var.min_replicas
     max_replicas = var.max_replicas
 
@@ -61,6 +86,13 @@ resource "azurerm_container_app" "this" {
       image  = var.image
       cpu    = var.cpu
       memory = var.memory
+
+      # Solo recibe tráfico cuando Laravel responde
+      readiness_probe {
+        transport = "HTTP"
+        path      = "/up"
+        port      = var.target_port
+      }
 
       # Configuración no sensible del ambiente (APP_ENV, APP_DEBUG, etc.)
       dynamic "env" {
@@ -91,11 +123,5 @@ resource "azurerm_container_app" "this" {
       latest_revision = true
       percentage      = 100
     }
-  }
-
-  lifecycle {
-    # Después del primer despliegue, la imagen la actualiza el pipeline de CD
-    # (az containerapp update). Así terraform apply no revierte la versión desplegada.
-    ignore_changes = [template[0].container[0].image]
   }
 }

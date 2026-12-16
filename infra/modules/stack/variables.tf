@@ -50,8 +50,19 @@ variable "key_vault_purge_protection" {
 }
 
 variable "app_image" {
-  description = "Imagen inicial de la app. Luego la actualiza el pipeline de CD"
+  description = "Imagen de SIGEC que se despliega (la indica el pipeline de CD)"
   type        = string
+}
+
+variable "mysql" {
+  description = "Conexión al servidor MySQL compartido"
+  sensitive   = true
+  type = object({
+    host      = string
+    username  = string
+    password  = string
+    databases = map(string)
+  })
 }
 
 variable "app_port" {

@@ -39,7 +39,7 @@ variable "key_vault_purge_protection" {
 }
 
 variable "app_image" {
-  description = "Imagen inicial de la app"
+  description = "Imagen de SIGEC que se despliega"
   type        = string
 }
 

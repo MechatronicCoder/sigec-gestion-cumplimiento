@@ -37,6 +37,12 @@ resource "random_bytes" "app_key" {
   length = 32
 }
 
+# Contraseña de los usuarios iniciales de SIGEC en este ambiente.
+resource "random_password" "clave_inicial" {
+  length  = 20
+  special = false
+}
+
 resource "azurerm_resource_group" "this" {
   name     = local.names.resource_group
   location = var.location
@@ -73,7 +79,9 @@ module "key_vault" {
   tags                     = local.tags
 
   secrets = {
-    "app-key" = "base64:${random_bytes.app_key.base64}"
+    "app-key"       = "base64:${random_bytes.app_key.base64}"
+    "db-password"   = var.mysql.password
+    "clave-inicial" = random_password.clave_inicial.result
   }
 }
 
@@ -100,12 +108,21 @@ module "container_apps" {
     APP_ENV     = var.environment
     APP_DEBUG   = tostring(var.app_debug)
     LOG_CHANNEL = "stderr" # los logs salen por stdout/stderr hacia Log Analytics
+
+    DB_CONNECTION         = "mysql"
+    DB_HOST               = var.mysql.host
+    DB_DATABASE           = var.mysql.databases[var.environment]
+    DB_USERNAME           = var.mysql.username
+    MYSQL_ATTR_SSL_CA     = "/etc/ssl/certs/ca-certificates.crt"
+    SESSION_SECURE_COOKIE = "true"
   }
 
   key_vault_secret_ids = module.key_vault.secret_ids
 
   secret_env_vars = {
-    APP_KEY = "app-key"
+    APP_KEY             = "app-key"
+    DB_PASSWORD         = "db-password"
+    SIGEC_CLAVE_INICIAL = "clave-inicial"
   }
 
   # La app necesita los roles RBAC propagados y los secretos creados

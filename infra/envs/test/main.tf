@@ -1,7 +1,10 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.8.0"
 
   required_providers {
+    terraform = {
+      source = "terraform.io/builtin/terraform"
+    }
     azurerm = {
       source  = "hashicorp/azurerm"
       version = "=4.4.0" # misma versión de los talleres del curso
@@ -44,6 +47,15 @@ provider "azurerm" {
   }
 }
 
+# Conexión a MySQL: la publica infra/compartido en el mismo almacenamiento de estados.
+data "terraform_remote_state" "compartido" {
+  backend = "azurerm"
+  config = merge(
+    provider::terraform::decode_tfvars(file("${path.module}/backend.hcl")),
+    { key = "${var.workload}-compartido.tfstate" }
+  )
+}
+
 module "sigec" {
   source = "../../modules/stack"
 
@@ -55,6 +67,7 @@ module "sigec" {
   log_retention_days         = var.log_retention_days
   key_vault_purge_protection = var.key_vault_purge_protection
   app_image                  = var.app_image
+  mysql                      = data.terraform_remote_state.compartido.outputs.mysql
   app_port                   = var.app_port
   app_cpu                    = var.app_cpu
   app_memory                 = var.app_memory
