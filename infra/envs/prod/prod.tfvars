@@ -2,12 +2,9 @@
 environment = "prod"
 location    = "eastus2"
 
-app_image = "mcr.microsoft.com/k8se/quickstart:latest"
-app_port  = 80
+app_port = 8080
 
-app_cpu          = 0.5
-app_memory       = "1Gi"
-app_min_replicas = 1 # siempre una réplica activa: sin arranque en frío
+app_min_replicas = 0 # escala a cero por costo; en un sistema real iría en 1
 app_max_replicas = 4
 app_debug        = false
 

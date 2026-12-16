@@ -2,8 +2,7 @@
 environment = "test"
 location    = "eastus2"
 
-app_image = "mcr.microsoft.com/k8se/quickstart:latest"
-app_port  = 80
+app_port = 8080
 
 app_min_replicas = 0
 app_max_replicas = 2
