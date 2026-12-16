@@ -73,7 +73,7 @@ resource "azurerm_federated_identity_credential" "github" {
   parent_id           = module.github.id
   audience            = ["api://AzureADTokenExchange"]
   issuer              = "https://token.actions.githubusercontent.com"
-  subject             = "repo:${var.github_repo}:environment:${each.key}"
+  subject             = "${var.github_subject}:environment:${each.key}"
 }
 
 resource "azurerm_role_assignment" "github" {

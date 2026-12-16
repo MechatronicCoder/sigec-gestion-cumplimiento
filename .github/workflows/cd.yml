@@ -1,0 +1,97 @@
+# Despliegue continuo de SIGEC.
+#   develop: pruebas -> imagen -> dev -> test
+#   main:    pruebas -> imagen -> prod (con aprobación en el environment "prod")
+name: CD
+
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+# Un despliegue a la vez por rama; el que está en curso nunca se corta a la mitad.
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  imagen:
+    name: Imagen
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagen: ${{ steps.nombre.outputs.imagen }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # La etiqueta identifica el CONTENIDO del código, no el commit. Así main reutiliza
+      # la misma imagen que ya pasó por dev y test, en vez de construir otra.
+      - name: Calcular el nombre de la imagen
+        id: nombre
+        run: |
+          CONTENIDO=$(git rev-parse 'HEAD^{tree}')
+          echo "imagen=ghcr.io/${GITHUB_REPOSITORY,,}:${CONTENIDO::12}" >> "$GITHUB_OUTPUT"
+
+      - name: Entrar al registro de GitHub
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Construir y publicar (si aún no existe)
+        env:
+          IMAGEN: ${{ steps.nombre.outputs.imagen }}
+        run: |
+          if docker manifest inspect "$IMAGEN" > /dev/null 2>&1; then
+            echo "Se reutiliza $IMAGEN" >> "$GITHUB_STEP_SUMMARY"
+          else
+            docker build -t "$IMAGEN" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+            docker push "$IMAGEN"
+            echo "Se publicó $IMAGEN" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  dev:
+    name: Desplegar en dev
+    if: github.ref == 'refs/heads/develop'
+    needs: imagen
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: dev
+      imagen: ${{ needs.imagen.outputs.imagen }}
+    secrets: inherit
+
+  test:
+    name: Desplegar en test
+    needs: [imagen, dev]
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: test
+      imagen: ${{ needs.imagen.outputs.imagen }}
+    secrets: inherit
+
+  prod:
+    name: Desplegar en prod
+    if: github.ref == 'refs/heads/main'
+    needs: imagen
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      ambiente: prod
+      imagen: ${{ needs.imagen.outputs.imagen }}
+    secrets: inherit

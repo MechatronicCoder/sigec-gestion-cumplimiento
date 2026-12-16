@@ -1,6 +1,6 @@
 # SIGEC · Sistema de Gestión de Cumplimiento
 
-[![CI](https://github.com/MechatronicCoder/sigec-gestion-cumplimiento/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/MechatronicCoder/sigec-gestion-cumplimiento/actions/workflows/ci.yml)
+[![CD](https://github.com/MechatronicCoder/sigec-gestion-cumplimiento/actions/workflows/cd.yml/badge.svg?branch=develop)](https://github.com/MechatronicCoder/sigec-gestion-cumplimiento/actions/workflows/cd.yml)
 
 Proyecto Integrador del Diploma **DevOps Engineer** (DMC Institute).
 
