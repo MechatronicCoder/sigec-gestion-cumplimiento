@@ -27,7 +27,7 @@ Requisitos: Docker Desktop. Se ejecuta desde la raíz del repositorio.
 
 ```bash
 cp .env.example .env                          # escribe aquí las contraseñas de MySQL
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env          # define SIGEC_CLAVE_INICIAL
 docker compose build
 docker compose run --rm backend composer install
 docker compose run --rm backend php artisan key:generate
@@ -36,7 +36,7 @@ docker compose up -d
 docker compose exec backend php artisan migrate --seed
 ```
 
-- App: http://localhost:8080. Los usuarios de prueba los crea `RoleUserSeeder`.
+- App: http://localhost:8080. Los usuarios iniciales (`admin@sigec.local`, `evaluador@sigec.local` y `consulta@sigec.local`) los crea `RoleUserSeeder` con la contraseña de `SIGEC_CLAVE_INICIAL`.
 - Adminer: http://localhost:8081
 
 - Pruebas: ver la sección [Pruebas](backend/README.md#pruebas) del backend.
@@ -45,7 +45,7 @@ Las credenciales de MySQL solo se aplican al crear el volumen por primera vez. S
 
 ## Imagen de producción
 
-El [`Dockerfile`](Dockerfile) de la raíz crea una sola imagen con Nginx, PHP-FPM, el código y el frontend compilado. Escucha en el puerto 8080, corre sin usuario root y responde su estado en `/up`. La misma imagen sirve para dev, test y prod: solo cambian las variables de entorno (`APP_KEY`, `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL=stderr` y `DB_*`).
+El [`Dockerfile`](Dockerfile) de la raíz crea una sola imagen con Nginx, PHP-FPM, el código y el frontend compilado. Escucha en el puerto 8080, corre sin usuario root y responde su estado en `/up`. La misma imagen sirve para dev, test y prod: solo cambian las variables de entorno (`APP_KEY`, `APP_ENV`, `APP_DEBUG`, `LOG_CHANNEL=stderr`, `SIGEC_CLAVE_INICIAL` y `DB_*`).
 
 ```bash
 docker build -t sigec .

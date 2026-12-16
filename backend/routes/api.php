@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DimensionApiController;
 use App\Http\Controllers\Api\IndicadorApiController;
 use App\Http\Controllers\Api\ItemApiController;
 use App\Http\Controllers\Api\UsuarioApiController;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Dimension;
 use App\Models\Evaluacion;
 use App\Models\Indicador;
@@ -14,22 +15,11 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\ValidationException;
 
 // Login dedicado para el frontend React (responde JSON, no redirige).
 // No reemplaza el login Blade existente en routes/auth.php.
-Route::post('/login', function (Request $request) {
-    $credentials = $request->validate([
-        'email' => 'required|email',
-        'password' => 'required|string',
-    ]);
-
-    if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-        throw ValidationException::withMessages([
-            'email' => 'Las credenciales no coinciden con nuestros registros.',
-        ]);
-    }
-
+Route::post('/login', function (LoginRequest $request) {
+    $request->authenticate();
     $request->session()->regenerate();
 
     return response()->json(['user' => User::with('roles:id,name')->find(Auth::id())]);
